@@ -15,8 +15,6 @@ The project targets the **Cyclone V 5CSEMA5F31C6** and includes the Quartus proj
 
 ## Controls
 
-The effects used are controlled using the switches on the board.
-
 | Control   | Function                    |
 | --------- | --------------------------- |
 | `SW[0]`   | Master mute                 |
@@ -63,7 +61,22 @@ The main automated testbench is `test/tb.sv`. It feeds stereo audio samples into
 
 The tests cover clean audio passthrough, mute, positive and negative distortion, echo, vinyl noise, combined effects, maximum and minimum 32-bit sample values, zero-valued samples, effect switching, independent left/right processing, sequential samples, and unused switch behavior.
 
-The test suite is run automatically through GitHub Actions on pushes to `main` and on pull requests. Simulation waveforms are also generated so the behavior of the design can be inspected visually.
+The test suite is run automatically through GitHub Actions on pushes to `main` and on pull requests. The simulation generates a VCD waveform at:
+
+```text
+sim_out/wave.vcd
+```
+
+The GitHub Actions workflow also stores simulation artifacts under `.github/outputs/`, including:
+
+```text
+sim.log
+wave.vcd
+wave.json
+wave.svg
+```
+
+The VCD waveform can be opened in a waveform viewer such as GTKWave or Surfer to inspect the signals produced during the test suite.
 
 ### Testing with WAV Files
 
@@ -81,12 +94,22 @@ Place an input file at `scripts/test_input.wav` and convert it with:
 python3 scripts/audio_converter.py w2h
 ```
 
-This generates `scripts/input.txt`. Run `test/quartus_tb.sv` in the Quartus/Questa simulation environment, changing the effect switches in the testbench to select the effects you want to apply.
+This generates `scripts/input.txt`, containing the audio samples used by the simulation. Run `test/quartus_tb.sv` in the Quartus/Questa simulation environment, changing the effect switches in the testbench to select the effects you want to apply.
 
-The simulation writes the processed samples to `scripts/output.txt`. Convert them back into a WAV file with:
+The simulation writes the processed samples to:
+
+```text
+scripts/output.txt
+```
+
+Convert them back into a WAV file with:
 
 ```bash
 python3 scripts/audio_converter.py h2w
 ```
 
-The processed audio is written to `scripts/processed_output.wav`.
+The processed audio is written to:
+
+```text
+scripts/processed_output.wav
+```
