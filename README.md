@@ -1,100 +1,92 @@
-# IC Hacks (FPGA Track) Template Guide
-This template provies an easy to use Verilog/SystemVerilog simulation workflow, managed entirely through github actions. 
+# FPGA Audio Processor
 
-## Template Overview
-This repository serves as the official template for the **FPGA Track**. Participants should use this template to structure their Verilog/SystemVerilog projects and testbenches.
+A real-time stereo audio effects processor implemented in SystemVerilog for the **Terasic DE1-SoC FPGA**. The design takes stereo audio from the board's audio codec, processes each sample through a configurable set of hardware effects, and sends the processed audio back to the codec. Effects are controlled using the DE1-SoC switches, while the red LEDs are used as a VU meter for the incoming audio level.
 
-When submitting your project, provide the link to your repository based on this template (see instructions below). This ensures that your simulation workflow, waveform generation, and GitHub Actions outputs work correctly.
+The project targets the **Cyclone V 5CSEMA5F31C6** and includes the Quartus project, audio codec interface, simulation testbenches, and scripts for testing the processor with WAV files.
 
-### IMPORTANT NOTE
-Only modify the `/src` and the `/test` directories. **DO NOT** modify files in any other directory. Modifying other files **WILL** break the simulation workflow and may also lead to merge conflicts.
+## Effects
 
-See the `Expected Repository Structure` section below.
+* **Mute** silences both audio channels.
+* **Distortion** applies nonlinear clipping/compression with two selectable threshold levels.
+* **Echo** adds delayed feedback to the audio signal.
+* **Pitch Shifter** changes the pitch of the incoming audio.
+* **Vinyl** adds noise and occasional pops/crackle to simulate a vinyl record.
+* **VU Meter** displays the incoming audio level using the DE1-SoC's red LEDs.
 
-# How to use the Repository
+## Controls
 
-### Clone and Prepare the Repository
-Click `Use this template` &rarr; `Create a new repository`. Make the repository **public** for submission.
+The effects used are controlled using the switches on the board.
 
-![Flow](assets/repo_template.jpg)
+| Control   | Function                    |
+| --------- | --------------------------- |
+| `SW[0]`   | Master mute                 |
+| `SW[1]`   | Enable distortion           |
+| `SW[2]`   | Select distortion threshold |
+| `SW[3]`   | Enable echo                 |
+| `SW[4]`   | Enable pitch shifting       |
+| `SW[7:5]` | Select pitch ratio          |
+| `SW[8]`   | Enable vinyl effect         |
+| `SW[9]`   | Unused                      |
+| `KEY[0]`  | Reset                       |
 
-### Enable GitHub Actions to Build the Results Page
-Go to your newly created repository and allow actions to create GitHub pages.
+The pitch ratios selected by `SW[7:5]` are:
 
-`Settings` &rarr; `Pages` &rarr; `Build and Deployment` &rarr; `GitHub Actions`
+| `SW[7:5]` | Ratio |
+| --------- | ----: |
+| `000`     | 0.50x |
+| `001`     | 0.75x |
+| `010`     | 1.00x |
+| `011`     | 1.25x |
+| `100`     | 1.33x |
+| `101`     | 1.50x |
+| `110`     | 1.75x |
+| `111`     | 2.00x |
 
-![Flow](assets/github_pages.jpg)
+## Usage
 
-## Set up your Verilog/Systemverilog Project
+You will need a Terasic DE1-SoC, Intel Quartus Prime, an audio source, headphones or speakers, and a USB-Blaster connection for programming the FPGA.
 
-1. Add your Verilog/Systemverilog source files to the `/src`. A  wrapper for the DE1-SoC FPGA board is provided at `/src/de1soc_wrapper.sv`. The top module name in `/src` must match the one instantiated in `tb.sv`.
+Clone the repository:
 
-2. Add your testbench to `/test/tb.sv`. The testbench module must be named `tb`. 
-   
-    Every testbench must contain the following lines of code:
-    ```
-    initial begin
-        $dumpfile("sim_out/wave.vcd");
-        $dumpvars(0, tb);
-    end
-    ```
-    This is required to generate the waveforms.
-
-## Expected Repository Structure
-```
-│
-├── src/            # ALL design source files (.v or .sv)
-│ ├── top.sv
-│ ├── module_a.v
-│ └── ...
-│
-├── test/
-│ └── tb.sv         # MUST be named exactly tb.sv
-│
-├── assets/         # Images for README
-│
-├── .github/
-│ ├── workflows/    # GitHub Actions (do not modify)
-│ └── outputs/      # Auto-generated simulation outputs
-│
-└── README.md
+```bash
+git clone https://github.com/tandr3w/fpga-audio-processor.git
+cd fpga-audio-processor
 ```
 
-# Push your Repository and View Actions
-Once you push the repository, it will trigger a GitHub Action workflow that runs the simulation and generates the output files.
+Open `IC_Hackathon_Audio.qpf` in Quartus Prime, compile the project, and program the DE1-SoC using the generated programming file.
 
-Once your design passes the testbench, you can view the outputs under:
+Connect an audio source to the board's audio input and headphones or speakers to the audio output. The switches can then be used to enable and combine the different effects in real time.
 
-`Actions` &rarr; `<name of your last commit>`
+## Testing
 
-![Flow](assets/view_actions.jpg)
+The main automated testbench is `test/tb.sv`. It feeds stereo audio samples into the design, changes the effect controls, and checks that the resulting output matches the expected behavior.
 
-## Viewing Your Waveforms
-You can view the outputs generated by the actions in `.github/outputs/`. 
-- `sim.log`: verilator text output
-- `wave.vcd`: waveform file (can view in surfer)
-- `wave.svg`: image preview of the waveform
-- `wave.json`: used to generate the image preview (don't worry about this)
+The tests cover clean audio passthrough, mute, positive and negative distortion, echo, vinyl noise, combined effects, maximum and minimum 32-bit sample values, zero-valued samples, effect switching, independent left/right processing, sequential samples, and unused switch behavior.
 
-A preview of your waveform will also be generated in the **Actions Summary**. 
+The test suite is run automatically through GitHub Actions on pushes to `main` and on pull requests. Simulation waveforms are also generated so the behavior of the design can be inspected visually.
 
-![Flow](assets/view_summary.jpg)
+### Testing with WAV Files
 
-If you want to inspect the waveforms more closely you can use `surfer`:
-1. Go to https://app.surfer-project.org/
-2. `Files` &rarr; `Open URL` &rarr; `<URL to your wave.vcd (autogenerated)>`
+`test/quartus_tb.sv` can be used to process real audio files through simulation. The helper script `scripts/audio_converter.py` converts WAV files into the hexadecimal sample format used by the testbench and converts the processed samples back into audio afterward.
 
-The URL to your `wave.vcd` file will be generated automatically in the **Actions Summary**.
+Install the Python dependencies:
 
-## Debugging
-If your run failed, you review the workflow to identify the error.
+```bash
+python3 -m pip install numpy scipy
+```
 
-Open the `build-and-sim` job and view where the workflow failed.
+Place an input file at `scripts/test_input.wav` and convert it with:
 
-Errors should only occur in the `Run SV Testbench` section. If the failure happens in any other section **contact a moderator**.
+```bash
+python3 scripts/audio_converter.py w2h
+```
 
-Here is an example where there is a syntax error in the source file.
-![Flow](assets/error_build_sim.jpg)
-![Flow](assets/syntax_error.jpg)
+This generates `scripts/input.txt`. Run `test/quartus_tb.sv` in the Quartus/Questa simulation environment, changing the effect switches in the testbench to select the effects you want to apply.
 
-**NOTE:** Always check both `sim.log` and the waveforms to ensure your design works as expected. The workflow does **not** fail on assertion errors, they are only printed in `sim.log`.
+The simulation writes the processed samples to `scripts/output.txt`. Convert them back into a WAV file with:
+
+```bash
+python3 scripts/audio_converter.py h2w
+```
+
+The processed audio is written to `scripts/processed_output.wav`.
