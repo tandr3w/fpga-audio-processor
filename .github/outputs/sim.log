@@ -100,3 +100,6 @@ Pass Rate:    100%
 
 TEST PASSED
 - test/tb.sv:428: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 11us; walltime 0.001 s; speed 10.568 ms/s
+- Verilator: cpu 0.001 s on 1 threads; alloced 49 MB
